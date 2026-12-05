@@ -10,7 +10,7 @@ Aturan: jangan pernah menulis nilai rahasia di sini. Sebut namanya saja
 
 <!-- Entri baru ditambahkan tepat di bawah baris ini -->
 
-## 2026-12-06 · sxmail — revamp UI (tanpa login, light, auto-refresh)
+## 2026-12-06 · sxmail — revamp UI + aktifkan 0byte.cloud
 
 **Agent:** Kilo (deepseek-v4-pro)
 **Branch:** main · **Commit:** (mengikuti)
@@ -22,24 +22,21 @@ Aturan: jangan pernah menulis nilai rahasia di sini. Sebut namanya saja
 - Alur baru: buat alamat → langsung buka inbox alamat itu → auto-refresh tiap
   5 detik (`setInterval` di client).
 - Secret `APP_PASSWORD` dihapus (sudah tidak dipakai).
+- 0byte.cloud diaktifkan: MX liqu.id lama dihapus → Email Routing aktif →
+  catch-all → worker. MX sekarang Cloudflare.
 - Verifikasi: `/` menampilkan halaman utama langsung, `/api/domains` tanpa
-  login, typecheck lulus, deploy sukses.
-
-### Belum selesai
-- **0byte.cloud** masih gagal terima email: MX masih ke `mx1/mx2.liqu.id`
-  (pihak ketiga). Butuh keputusan pemilik apakah MX ditimpa ke Cloudflare.
+  login, typecheck lulus, deploy sukses; 0byte.cloud status `ready`.
 
 ### Keputusan
 - Tanpa login (sesuai permintaan; konsekuensi: inbox publik bagi yang tahu URL).
+- Timpa MX 0byte.cloud (pemilik setuju).
 
 ### Jalan buntu
 - (tidak ada baru — melanjutkan dari entri sebelumnya)
 
 ### Langkah berikutnya
-1. Timpa MX `0byte.cloud` (hapus liqu.id → aktifkan Email Routing) setelah
-   pemilik konfirmasi.
-2. Uji kirim email nyata ke `bebas@dalban.my.id` (atau domain aktif lain) dan
-   cek muncul di inbox.
+1. Uji kirim email nyata (mis. ke `kitacoba123@0byte.cloud` atau
+   `bebas@dalban.my.id`) lalu cek muncul di inbox web.
 
 ### Catatan
 - Kredensial tersedia: `CF_API_TOKEN` saja (nilai di `.env` & secret Workers;

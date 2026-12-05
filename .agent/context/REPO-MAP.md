@@ -74,7 +74,7 @@ npm run dev:web        # dev lokal web worker
 | hobihub.my.id | aktif | ya |
 | kokojohn.web.id | aktif | ya |
 | sansekerta.biz.id | aktif | ya |
-| 0byte.cloud | **belum** (ada MX eksternal liqu.id) | belum |
+| 0byte.cloud | aktif (MX liqu.id lama ditimpa) | ya |
 
 KV namespace: `INBOX` = `3d1fbfe605b34cad9c7f213c5fd78233`.
 Account ID: `b763bc6f189e7bec8f4e470d8dc1c44d`.
@@ -93,7 +93,5 @@ Account ID: `b763bc6f189e7bec8f4e470d8dc1c44d`.
 
 ## Area rawan
 
-- **0byte.cloud**: punya MX ke pihak ketiga (liqu.id); menyalakan Email Routing
-  akan menimpa MX-nya (butuh konfirmasi pemilik).
 - **Email handler**: parsing `postal-mime` bisa gagal pada email non-standar;
   sudah di-fallback ke metadata saja.
