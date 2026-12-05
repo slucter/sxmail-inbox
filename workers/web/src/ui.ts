@@ -100,6 +100,7 @@ const css = `
     border-radius: var(--radius-md);
     background: var(--surface);
     overflow: hidden;
+    margin-bottom: 14px;
     transition: border-color var(--ease) 120ms, box-shadow var(--ease) 120ms;
   }
   .compose:focus-within {
@@ -209,6 +210,10 @@ const css = `
     background: var(--sunken); border: 1px solid var(--border);
     border-radius: var(--radius-md); padding: 14px; font-size: 14px; line-height: 1.6;
     max-height: 55vh; overflow: auto;
+  }
+  .detail .body-html {
+    width: 100%; min-height: 260px; border: 1px solid var(--border);
+    border-radius: var(--radius-md); background: #FFFFFF;
   }
   .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 `;
@@ -451,7 +456,18 @@ async function viewEmail(key) {
     meta.appendChild(el('span', { text: 'Ke: ' + (e.to || '') }));
     meta.appendChild(el('span', { text: 'Tanggal: ' + fmtDate(e.date || e.received_at) }));
     detail.appendChild(meta);
-    detail.appendChild(el('div', { class: 'body', text: e.text || '(tidak ada isi teks)' }));
+    if (e.html) {
+      var frame = document.createElement('iframe');
+      frame.className = 'body-html';
+      frame.setAttribute('sandbox', '');
+      frame.setAttribute('srcdoc', e.html);
+      frame.setAttribute('title', 'Isi email');
+      detail.appendChild(frame);
+    } else if (e.text) {
+      detail.appendChild(el('div', { class: 'body', text: e.text }));
+    } else {
+      detail.appendChild(el('div', { class: 'body', text: '(tidak ada isi)' }));
+    }
   } catch (err) {
     detail.style.display = '';
     detail.innerHTML = '';
