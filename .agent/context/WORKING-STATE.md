@@ -10,31 +10,38 @@
 
 ---
 
-**Diperbarui:** _(belum pernah)_
-**Agent:** —
-**Branch:** —
+**Diperbarui:** 2026-12-06
+**Agent:** Kilo
+**Branch:** main
 
 ## Sedang mengerjakan
-_(satu kalimat: tugas apa yang sedang berjalan sekarang)_
+Finalisasi sxmail: docs + ADR + jurnal (pengerjaan inti selesai).
 
 ## Kenapa
-_(konteks singkat: kenapa tugas ini dikerjakan, apa yang memicunya)_
+Projek inbox email via Cloudflare Email Workers + KV diminta pemilik, sudah
+di-deploy & diverifikasi, tinggal dua hal yang butuh input pemilik.
 
 ## Sudah dilakukan di session ini
-- _(langkah yang sudah selesai, dengan file:baris kalau relevan)_
+- Scaffold 2 Workers + typecheck lulus.
+- Deploy email-inbox & web (custom domain `sxmail.dalban.my.id`).
+- Aktifkan Email Routing + catch-all → worker untuk 4 domain.
+- Secret Workers `CF_API_TOKEN` & `APP_PASSWORD` di-set.
+- Verifikasi API web: login, domains, create alias, list alias — ok.
+- Git: 2 commit + push.
 
 ## Langkah berikutnya yang konkret
-1. _(langkah paling dekat — cukup jelas untuk langsung dikerjakan)_
-2. _(berikutnya)_
+1. Konfirmasi ke pemilik: MX `0byte.cloud` (liqu.id) boleh ditimpa?
+2. Pemilik kirim email tes ke alias dan cek inbox.
 
 ## Yang sudah dicoba dan gagal
-- _(supaya tidak diulang setelah konteks hilang)_
+- Pipe secret via `|` (newline) → pakai `wrangler secret bulk` objek JSON.
+- Variabel `$pwd` PowerShell otomatis → pakai nama variabel lain.
 
 ## Berkas yang sedang disentuh
-- _(daftar file yang sedang dalam perubahan)_
+- (tidak ada — pending input pemilik)
 
 ## Catatan penting
-_(keputusan yang diambil di tengah jalan, temuan tak terduga, hambatan)_
+- `*.workers.dev` diblokir ISP XL Axiata → selalu custom domain.
 
 ---
 

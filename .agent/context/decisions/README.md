@@ -16,4 +16,4 @@ Tulis dengan skill `/keputusan`. Cetakannya ada di
 
 | No | Judul | Status | Tanggal |
 |---|---|---|---|
-| — | _(belum ada)_ | | |
+| 0001 | Inbox email via Email Workers + KV (bukan forward) | diterima | 2026-12-06 |
