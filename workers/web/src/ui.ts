@@ -202,7 +202,17 @@ const css = `
   .empty .sub { font-size: 13px; }
 
   .detail { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .detail .detail-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .detail .detail-head h3 { margin: 0; font-size: 18px; letter-spacing: -0.01em; flex: 1; }
   .detail h3 { margin: 0 0 10px; font-size: 18px; letter-spacing: -0.01em; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border: 1px solid var(--border-strong);
+    border-radius: 8px; background: var(--surface); color: var(--text-muted);
+    cursor: pointer; font-size: 16px; line-height: 1;
+    transition: background var(--ease) 120ms, color var(--ease) 120ms;
+  }
+  .icon-btn:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
   .detail .meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
   .detail .meta b { color: var(--text); font-weight: 600; }
   .detail .body {
@@ -280,6 +290,7 @@ export const appHtml = `<!doctype html>
     <div class="inbox-head">
       <span class="title">Inbox</span>
       <span class="address" id="inbox-address">belum dipilih</span>
+      <button class="btn ghost" id="btn-refresh" style="margin-left:auto">&#x21bb; Sinkron</button>
     </div>
     <div class="open-row">
       <input id="inbox-address-input" placeholder="ketik alamat, mis. bebas@dalban.my.id" autocomplete="off" spellcheck="false">
@@ -398,6 +409,7 @@ function selectAddress(address) {
   state.current = address;
   document.getElementById('inbox-address').textContent = address;
   document.getElementById('inbox-address-input').value = address;
+  closeDetail();
   refreshInbox();
   startPolling();
 }
@@ -442,6 +454,12 @@ function renderEmails(emails) {
   });
 }
 
+function closeDetail() {
+  var detail = document.getElementById('email-detail');
+  detail.style.display = 'none';
+  detail.innerHTML = '';
+}
+
 async function viewEmail(key) {
   var detail = document.getElementById('email-detail');
   try {
@@ -449,13 +467,23 @@ async function viewEmail(key) {
     var e = data.email;
     detail.innerHTML = '';
     detail.style.display = '';
-    detail.appendChild(el('h3', { text: e.subject || '(tanpa judul)' }));
+
+    var head = el('div', { class: 'detail-head' });
+    head.appendChild(el('h3', { text: e.subject || '(tanpa judul)' }));
+    var close = el('button', { class: 'icon-btn', text: '\u00d7' });
+    close.title = 'Tutup';
+    close.setAttribute('aria-label', 'Tutup detail');
+    close.onclick = closeDetail;
+    head.appendChild(close);
+    detail.appendChild(head);
+
     var meta = el('div', { class: 'meta' });
     meta.appendChild(el('span', { text: 'Dari: ' }));
     meta.appendChild(el('b', { text: e.from || '' }));
     meta.appendChild(el('span', { text: 'Ke: ' + (e.to || '') }));
     meta.appendChild(el('span', { text: 'Tanggal: ' + fmtDate(e.date || e.received_at) }));
     detail.appendChild(meta);
+
     if (e.html) {
       var frame = document.createElement('iframe');
       frame.className = 'body-html';
@@ -482,6 +510,12 @@ window.addEventListener('DOMContentLoaded', function () {
   document.getElementById('btn-open').onclick = function () {
     var v = document.getElementById('inbox-address-input').value.trim().toLowerCase();
     if (v) selectAddress(v);
+  };
+  document.getElementById('btn-refresh').onclick = function () {
+    if (!state.current) return;
+    refreshInbox();
+    var pill = document.querySelector('.status-pill');
+    if (pill) { pill.style.transition = 'none'; }
   };
   document.getElementById('inbox-address-input').addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter') { document.getElementById('btn-open').click(); }
