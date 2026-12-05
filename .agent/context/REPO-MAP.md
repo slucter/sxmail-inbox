@@ -47,9 +47,9 @@ tsconfig.json             TS config (workers/**/*.ts)
    action `worker` = `sxmail-email-inbox`.
 2. Worker email mem-parse (from/to/subject/date/text) → simpan KV dengan key
    `email:<to>:<ts>:<uuid>`.
-3. Web app: login (password = secret `APP_PASSWORD`) → pilih domain → buat
-   alias (key `alias:<domain>:<user>`) → buka inbox (`KV.list` prefix
-   `email:<to>:`) → baca detail email.
+3. Web app (tanpa login): pilih domain → buat alias (key
+   `alias:<domain>:<user>`) → langsung buka inbox (`KV.list` prefix
+   `email:<to>:`) → auto-refresh tiap 5 detik → baca detail email.
 
 ## Model data (KV)
 
@@ -88,12 +88,12 @@ Account ID: `b763bc6f189e7bec8f4e470d8dc1c44d`.
   newline; pakai `[System.IO.File]::WriteAllText` + `wrangler secret bulk`.
 - Variabel PowerShell `$pwd` adalah otomatis (current dir) — jangan pakai
   sebagai nama variabel skrip.
+- UI mengikuti `THEME.md` (mode terang, primary coral, font Plus Jakarta Sans).
+  Tidak ada login — web langsung ke halaman utama.
 
 ## Area rawan
 
-- **Login secret**: kalau `APP_PASSWORD` salah-set (newline), login gagal dengan
-  "Password salah" padahal kode benar.
-- **0byte.cloud**: punya MX ke pihak ketiga; menyalakan Email Routing akan
-  menimpa MX-nya (butuh konfirmasi pemilik).
+- **0byte.cloud**: punya MX ke pihak ketiga (liqu.id); menyalakan Email Routing
+  akan menimpa MX-nya (butuh konfirmasi pemilik).
 - **Email handler**: parsing `postal-mime` bisa gagal pada email non-standar;
   sudah di-fallback ke metadata saja.

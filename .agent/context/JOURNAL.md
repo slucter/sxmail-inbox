@@ -10,6 +10,41 @@ Aturan: jangan pernah menulis nilai rahasia di sini. Sebut namanya saja
 
 <!-- Entri baru ditambahkan tepat di bawah baris ini -->
 
+## 2026-12-06 · sxmail — revamp UI (tanpa login, light, auto-refresh)
+
+**Agent:** Kilo (deepseek-v4-pro)
+**Branch:** main · **Commit:** (mengikuti)
+
+### Selesai
+- Login dihapus — web langsung ke halaman utama (tidak ada autentikasi).
+- UI dirombak: mode terang, palet coral + sky, font Plus Jakarta Sans, mengikuti
+  `THEME.md` + `DESIGN.md`. Tidak ada dark mode.
+- Alur baru: buat alamat → langsung buka inbox alamat itu → auto-refresh tiap
+  5 detik (`setInterval` di client).
+- Secret `APP_PASSWORD` dihapus (sudah tidak dipakai).
+- Verifikasi: `/` menampilkan halaman utama langsung, `/api/domains` tanpa
+  login, typecheck lulus, deploy sukses.
+
+### Belum selesai
+- **0byte.cloud** masih gagal terima email: MX masih ke `mx1/mx2.liqu.id`
+  (pihak ketiga). Butuh keputusan pemilik apakah MX ditimpa ke Cloudflare.
+
+### Keputusan
+- Tanpa login (sesuai permintaan; konsekuensi: inbox publik bagi yang tahu URL).
+
+### Jalan buntu
+- (tidak ada baru — melanjutkan dari entri sebelumnya)
+
+### Langkah berikutnya
+1. Timpa MX `0byte.cloud` (hapus liqu.id → aktifkan Email Routing) setelah
+   pemilik konfirmasi.
+2. Uji kirim email nyata ke `bebas@dalban.my.id` (atau domain aktif lain) dan
+   cek muncul di inbox.
+
+### Catatan
+- Kredensial tersedia: `CF_API_TOKEN` saja (nilai di `.env` & secret Workers;
+  katalog di `.env.example`).
+
 ## 2026-12-06 · sxmail — inbox email via Cloudflare Email Workers + KV
 
 **Agent:** Kilo (deepseek-v4-pro)
