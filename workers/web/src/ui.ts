@@ -163,6 +163,33 @@ const css = `
   .alias-item .del { border: none; background: none; cursor: pointer; color: var(--text-subtle); padding: 4px; border-radius: 6px; }
   .alias-item .del:hover { color: var(--danger); background: var(--danger-soft); }
 
+  .domain-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .domain-item {
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface); padding: 10px 12px;
+  }
+  .domain-item .row { display: flex; align-items: center; gap: 8px; }
+  .domain-item .name { flex: 1; font-size: 13px; font-weight: 700; word-break: break-all; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: var(--radius-full); white-space: nowrap; }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .chip.active { color: var(--success); background: var(--success-soft); }
+  .chip.active .dot { background: var(--success); }
+  .chip.pending { color: #A05E00; background: var(--warning-soft); }
+  .chip.pending .dot { background: #C97A0A; }
+  .ns-box { margin-top: 10px; }
+  .ns-box .label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+  .ns-box .ns-line {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--sunken); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px;
+    font-family: ui-monospace, "SF Mono", monospace;
+  }
+  .ns-box .ns-line .ns-values { flex: 1; word-break: break-all; }
+  .link-btn { border: none; background: none; color: var(--secondary); cursor: pointer; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
+  .link-btn:hover { background: var(--secondary-soft); }
+  .domain-item .del { border: none; background: none; cursor: pointer; color: var(--text-subtle); padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+  .domain-item .del:hover { color: var(--danger); background: var(--danger-soft); }
+
   .inbox-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
   .inbox-head .title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
   .inbox-head .address {
@@ -280,6 +307,17 @@ export const appHtml = `<!doctype html>
     </div>
 
     <div class="panel" style="margin-top:18px">
+      <h2>Kelola domain</h2>
+      <p class="hint">Tambah domain punyamu, arahkan NS ke Cloudflare.</p>
+      <div class="compose" style="margin-bottom:10px">
+        <input id="new-domain" placeholder="contoh: domainku.com" autocomplete="off" spellcheck="false" style="flex:1">
+        <button class="btn" id="btn-add-domain" style="border-radius:0;margin:0">Tambah</button>
+      </div>
+      <div class="msg" id="domain-msg"></div>
+      <div class="domain-list" id="domain-list"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
       <h2>Alias tersimpan</h2>
       <p class="hint">Klik untuk membuka inboxnya.</p>
       <div class="alias-list" id="alias-list"></div>
@@ -346,8 +384,87 @@ async function loadDomains() {
   } catch (e) { state.domains = []; }
   var sel = document.getElementById('domain-select');
   sel.innerHTML = '';
-  state.domains.forEach(function (d) { sel.appendChild(el('option', { value: d, text: d })); });
-  if (state.domains.length === 0) sel.appendChild(el('option', { value: '', text: '(tidak ada domain)' }));
+  var usable = state.domains.filter(function (d) { return d.email_enabled; });
+  usable.forEach(function (d) { sel.appendChild(el('option', { value: d.name, text: d.name })); });
+  if (usable.length === 0) sel.appendChild(el('option', { value: '', text: '(belum ada domain aktif)' }));
+  renderDomains();
+}
+
+function renderDomains() {
+  var box = document.getElementById('domain-list');
+  box.innerHTML = '';
+  if (state.domains.length === 0) {
+    box.appendChild(el('div', { class: 'hint', text: 'Belum ada domain.' }));
+    return;
+  }
+  state.domains.forEach(function (d) {
+    var item = el('div', { class: 'domain-item' });
+    var row = el('div', { class: 'row' });
+    row.appendChild(el('span', { class: 'name', text: d.name }));
+    var chip = el('span', { class: 'chip ' + (d.email_enabled ? 'active' : 'pending') });
+    chip.appendChild(el('span', { class: 'dot' }));
+    chip.appendChild(el('span', { text: d.email_enabled ? 'Aktif' : 'Menunggu NS' }));
+    row.appendChild(chip);
+    var del = el('button', { class: 'del', text: '\u2715' });
+    del.title = 'Hapus domain';
+    del.onclick = function () { return delDomain(d); };
+    row.appendChild(del);
+    item.appendChild(row);
+    if (!d.email_enabled && d.name_servers && d.name_servers.length) {
+      var ns = el('div', { class: 'ns-box' });
+      ns.appendChild(el('div', { class: 'label', text: 'Arahkan nameserver di provider domain kamu ke:' }));
+      var line = el('div', { class: 'ns-line' });
+      line.appendChild(el('span', { class: 'ns-values', text: d.name_servers.join('  ') }));
+      var copy = el('button', { class: 'link-btn', text: 'Salin' });
+      copy.onclick = function () { return copyNs(d); };
+      line.appendChild(copy);
+      ns.appendChild(line);
+      item.appendChild(ns);
+    }
+    box.appendChild(item);
+  });
+}
+
+async function copyNs(d) {
+  var text = d.name_servers.join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+  }
+  var msg = document.getElementById('domain-msg');
+  msg.textContent = 'Nameserver disalin.';
+  msg.className = 'msg ok';
+  setTimeout(function () { msg.textContent = ''; }, 3000);
+}
+
+async function addDomain() {
+  var input = document.getElementById('new-domain');
+  var name = input.value.trim().toLowerCase();
+  var msg = document.getElementById('domain-msg');
+  var btn = document.getElementById('btn-add-domain');
+  msg.className = 'msg'; msg.textContent = '';
+  if (!name) { msg.textContent = 'Isi nama domain.'; msg.className = 'msg err'; return; }
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    var r = await req('/api/domains', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) });
+    input.value = '';
+    msg.textContent = 'Domain ditambahkan. Arahkan NS lalu tunggu aktif.';
+    msg.className = 'msg ok';
+    loadDomains();
+  } catch (e) {
+    msg.textContent = e.message; msg.className = 'msg err';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Tambah';
+  }
+}
+
+async function delDomain(d) {
+  if (!confirm('Hapus domain ' + d.name + ' dari sxmail & Cloudflare?')) return;
+  await req('/api/domains', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: d.name }) });
+  loadDomains();
 }
 
 async function loadAliases() {
@@ -507,6 +624,10 @@ window.addEventListener('DOMContentLoaded', function () {
   loadDomains();
   loadAliases();
   document.getElementById('btn-create').onclick = createAlias;
+  document.getElementById('btn-add-domain').onclick = addDomain;
+  document.getElementById('new-domain').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { document.getElementById('btn-add-domain').click(); }
+  });
   document.getElementById('btn-open').onclick = function () {
     var v = document.getElementById('inbox-address-input').value.trim().toLowerCase();
     if (v) selectAddress(v);
@@ -520,6 +641,7 @@ window.addEventListener('DOMContentLoaded', function () {
   document.getElementById('inbox-address-input').addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter') { document.getElementById('btn-open').click(); }
   });
+  setInterval(function () { loadDomains(); }, 30000);
 });
 </script>
 </body>

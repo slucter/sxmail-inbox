@@ -55,6 +55,16 @@ tsconfig.json             TS config (workers/**/*.ts)
 
 - `alias:<domain>:<user>` → `{ user, domain, address, created_at }`
 - `email:<to>:<ts>:<uuid>` → `{ id, from, to, subject, date, text, message_id, received_at }`
+- `domain:<name>` → `{ name, zone_id, status, name_servers[], email_enabled, created_at }`
+
+## Alur tambah domain (self-serve)
+
+1. UI `POST /api/domains` → `POST /zones` (full) → simpan `domain:<name>` status
+   `pending` + nameserver.
+2. `GET /api/domains` cek `GET /zones/<id>`; saat status `active`, otomatis
+   aktifkan Email Routing + catch-all → worker, set `email_enabled=true`.
+3. Dropdown pembuat alias hanya menampilkan domain `email_enabled=true`.
+   (Detail di ADR-0002.)
 
 ## Perintah
 
@@ -90,6 +100,8 @@ Account ID: `b763bc6f189e7bec8f4e470d8dc1c44d`.
   sebagai nama variabel skrip.
 - UI mengikuti `THEME.md` (mode terang, primary coral, font Plus Jakarta Sans).
   Tidak ada login — web langsung ke halaman utama.
+- `CF_ACCOUNT_ID` dipasang sebagai `[vars]` di `workers/web/wrangler.toml`
+  (bukan secret), dipakai untuk `POST /zones` saat tambah domain.
 
 ## Area rawan
 

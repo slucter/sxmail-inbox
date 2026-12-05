@@ -10,6 +10,40 @@ Aturan: jangan pernah menulis nilai rahasia di sini. Sebut namanya saja
 
 <!-- Entri baru ditambahkan tepat di bawah baris ini -->
 
+## 2026-12-06 · sxmail — fitur tambah domain custom (self-serve)
+
+**Agent:** Kilo (deepseek-v4-pro)
+**Branch:** main · **Commit:** (mengikuti)
+
+### Selesai
+- Token CF terbukti bisa buat zone (`POST /zones` sukses, status pending + NS).
+- Backend: `POST /api/domains` (tambah zone), `GET /api/domains` (list + status
+  live + auto-activate), `DELETE /api/domains`. KV `domain:*` jadi sumber
+  kebenaran; di-seed dari zone CF aktif bila kosong.
+- Auto-activate: saat zone jadi `active`, otomatis enable Email Routing +
+  catch-all → worker, set `email_enabled=true`.
+- Frontend: panel "Kelola domain" (tambah, status chip aktif/menunggu NS,
+  salin NS, hapus), dropdown alias hanya domain aktif, refresh domain tiap 30s.
+- `CF_ACCOUNT_ID` ditambah sebagai `[vars]` wrangler web.
+- Verifikasi: e2e tambah+hapus domain lewat endpoint sukses; typecheck lulus;
+  deploy sukses.
+
+### Belum selesai
+- (tidak ada — fitur inti rampung)
+
+### Keputusan
+- Onboarding domain self-serve dengan auto-activate (ADR-0002).
+
+### Jalan buntu
+- (tidak ada)
+
+### Langkah berikutnya
+1. Pemilik coba tambah domain asli → apply NS → tunggu aktif → buat email.
+
+### Catatan
+- Tanpa login, tambah/hapus domain membuka akun CF ke siapa pun yang tahu URL
+  (catatan di ADR-0002).
+
 ## 2026-12-06 · sxmail — revamp UI + aktifkan 0byte.cloud
 
 **Agent:** Kilo (deepseek-v4-pro)

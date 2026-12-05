@@ -17,3 +17,4 @@ Tulis dengan skill `/keputusan`. Cetakannya ada di
 | No | Judul | Status | Tanggal |
 |---|---|---|---|
 | 0001 | Inbox email via Email Workers + KV (bukan forward) | diterima | 2026-12-06 |
+| 0002 | Onboarding domain custom (self-serve add + auto-activate) | diterima | 2026-12-06 |

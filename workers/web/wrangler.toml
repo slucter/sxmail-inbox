@@ -2,6 +2,9 @@ name = "sxmail-web"
 main = "src/index.ts"
 compatibility_date = "2024-11-01"
 
+[vars]
+CF_ACCOUNT_ID = "b763bc6f189e7bec8f4e470d8dc1c44d"
+
 [[kv_namespaces]]
 binding = "INBOX"
 id = "3d1fbfe605b34cad9c7f213c5fd78233"
