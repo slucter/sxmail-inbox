@@ -94,8 +94,39 @@ const css = `
     outline: none; border-color: var(--primary);
     box-shadow: 0 0 0 3px var(--primary-soft);
   }
-  .domain-row { display: flex; gap: 8px; }
-  .domain-row .user { flex: 1; }
+  .compose {
+    display: flex; align-items: stretch;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color var(--ease) 120ms, box-shadow var(--ease) 120ms;
+  }
+  .compose:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+  .compose input {
+    flex: 1 1 55%; min-width: 0; width: 55%;
+    border: none; padding: 11px 12px; font: inherit; font-size: 14px;
+    background: transparent; color: var(--text);
+  }
+  .compose input:focus { outline: none; }
+  .compose .at {
+    align-self: center; flex: 0 0 auto;
+    color: var(--text-subtle); font-weight: 700; font-size: 15px;
+    padding: 0 2px;
+  }
+  .compose select {
+    flex: 1 1 45%; min-width: 0; width: 45%;
+    border: none; border-left: 1px solid var(--border);
+    padding: 11px 30px 11px 12px; font: inherit; font-size: 13px;
+    background: var(--sunken); color: var(--text);
+    appearance: none; -webkit-appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235A6472' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  .compose select:focus { outline: none; }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -131,11 +162,23 @@ const css = `
   .alias-item .del { border: none; background: none; cursor: pointer; color: var(--text-subtle); padding: 4px; border-radius: 6px; }
   .alias-item .del:hover { color: var(--danger); background: var(--danger-soft); }
 
-  .inbox-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .inbox-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
   .inbox-head .title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
-  .inbox-head .address { font-family: ui-monospace, "SF Mono", monospace; font-size: 13px; color: var(--secondary); background: var(--secondary-soft); padding: 3px 10px; border-radius: var(--radius-full); }
-  .inbox-head .open-row { display: flex; gap: 8px; margin-left: auto; flex: 1 1 260px; max-width: 380px; }
-  .inbox-head .open-row input { flex: 1; }
+  .inbox-head .address {
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 13px;
+    color: var(--secondary); background: var(--secondary-soft);
+    padding: 4px 12px; border-radius: var(--radius-full);
+    word-break: break-all;
+  }
+  .open-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .open-row input {
+    flex: 1; min-width: 0; padding: 11px 14px; font: inherit; font-size: 14px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--surface); color: var(--text);
+    transition: border-color var(--ease) 120ms, box-shadow var(--ease) 120ms;
+  }
+  .open-row input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  .open-row .btn { flex: 0 0 auto; }
 
   .email-list { display: flex; flex-direction: column; gap: 10px; }
   .email-item {
@@ -211,9 +254,10 @@ export const appHtml = `<!doctype html>
   <aside>
     <div class="panel">
       <h2>Buat alamat baru</h2>
-      <p class="hint">Username bebas, kirim ke alamat apa pun @ domain kamu.</p>
-      <div class="field domain-row">
-        <input class="user" id="alias-user" placeholder="nama-bebas" autocomplete="off" spellcheck="false">
+      <p class="hint">Username bebas, email apa pun @ domain kamu akan diterima.</p>
+      <div class="compose">
+        <input id="alias-user" placeholder="nama-bebas" autocomplete="off" spellcheck="false">
+        <span class="at">@</span>
         <select id="domain-select"></select>
       </div>
       <button class="btn full" id="btn-create">Buat alamat</button>
@@ -231,10 +275,10 @@ export const appHtml = `<!doctype html>
     <div class="inbox-head">
       <span class="title">Inbox</span>
       <span class="address" id="inbox-address">belum dipilih</span>
-      <div class="open-row">
-        <input id="inbox-address-input" placeholder="user@domain" autocomplete="off" spellcheck="false">
-        <button class="btn ghost" id="btn-open">Buka</button>
-      </div>
+    </div>
+    <div class="open-row">
+      <input id="inbox-address-input" placeholder="ketik alamat, mis. bebas@dalban.my.id" autocomplete="off" spellcheck="false">
+      <button class="btn ghost" id="btn-open">Buka</button>
     </div>
 
     <div class="email-list" id="email-list">
