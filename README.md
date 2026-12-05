@@ -1,3 +1,68 @@
+# sxmail
+
+Web inbox email pribadi dari domain milik sendiri, dibangun di atas Cloudflare
+Email Routing + Email Workers. Buka web, pilih domain, buat alias email dengan
+username bebas (`apa-saja@domain.com`), lalu baca email yang masuk ke inbox.
+Alamat apa pun (`*@domain`) diterima karena catch-all diarahkan ke Worker.
+
+## Cara kerja
+
+1. Email masuk ke `*@<domain>` → MX Cloudflare → Email Routing catch-all →
+   action `worker` = `sxmail-email-inbox`.
+2. Worker email mem-parse (from/to/subject/date/isi) lalu menyimpan ke Workers
+   KV (key `email:<to>:<ts>:<uuid>`).
+3. Worker web (Hono) menyajikan UI + API: login, daftar domain, buat alias,
+   dan baca inbox dari KV.
+
+## Struktur
+
+```
+workers/email-inbox/   Worker penangkap email (email handler → KV)
+workers/web/           Web app (Hono: UI + API + auth) → KV yang sama
+```
+
+## Setup & deploy
+
+Prasyarat: Node 20+, akun Cloudflare, token API dengan permission
+Workers Scripts (Edit), Workers KV Storage (Edit), Email Routing Rules/Addresses
+(Edit), Zone/DNS (Read).
+
+```bash
+npm install
+
+# buat KV namespace lalu isi id-nya di kedua wrangler.toml
+npx wrangler kv namespace create INBOX
+
+# deploy worker email (penangkap)
+npm run deploy:email
+
+# deploy worker web + set secret
+npm run deploy:web
+npx wrangler secret bulk secrets.json   # format {"CF_API_TOKEN":"...","APP_PASSWORD":"..."}
+```
+
+Lalu aktifkan Email Routing dan arahkan catch-all ke worker `sxmail-email-inbox`
+di dashboard Cloudflare (Email → Email Routing) atau via API:
+
+```
+POST /zones/<zone_id>/email/routing/enable
+PUT  /zones/<zone_id>/email/routing/rules/catch_all
+     { "matchers":[{"type":"all"}],
+       "actions":[{"type":"worker","value":["sxmail-email-inbox"]}],
+       "enabled":true, "name":"main" }
+```
+
+## Akses web
+
+- Dev lokal: `npm run dev:web`
+- Produksi: custom domain yang dipasang ke worker `sxmail-web` (mis.
+  `https://sxmail.dalban.my.id`). Catatan: `*.workers.dev` bisa diblokir ISP
+  tertentu, jadi pakai custom domain.
+
+Login memakai password yang di-set sebagai secret Workers `APP_PASSWORD`.
+
+---
+
 # Agent Harness
 
 Kerangka kerja pengembangan berbantuan AI agent. Salin seluruh isi folder ini ke

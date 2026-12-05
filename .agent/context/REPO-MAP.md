@@ -1,19 +1,99 @@
-# Peta Repo
+# Peta Repo: sxmail
 
-> Belum diisi. Jalankan `/peta` untuk membangunnya dari kode yang ada.
+## Projek ini apa
 
-File ini adalah dokumen terpenting di harness. Dia yang membuat AI agent mana
-pun — model apa pun, vendor apa pun — langsung paham bentuk projek ini tanpa
-harus membaca ratusan file.
+sxmail — web inbox email pribadi yang menerima email dari domain-domain milik
+pemilik projek via Cloudflare Email Routing + Email Workers. Pengguna bisa buka
+web, memilih domain, membuat alias email (username bebas), dan membaca email
+yang masuk ke alias tersebut. Email apa pun `*@domain` diterima (catch-all).
 
-Isinya (lihat `.agent/skills/peta.md` untuk cetakan lengkap):
+## Tumpukan teknologi
 
-- Projek ini apa, untuk siapa
-- Tumpukan teknologi
-- Struktur folder beserta keterangannya
-- Titik masuk
-- Alur utama, ditelusuri dari masuk sampai keluar
-- Model data
-- Perintah untuk menjalankan, menguji, membangun, men-deploy
-- **Aturan tak tertulis** — pola yang berlaku di kode tapi tidak terdokumentasi
-- **Area rawan** — bagian yang mudah rusak dan kenapa
+- **Cloudflare Workers** (runtime), **TypeScript**
+- **Hono** (framework web untuk worker web)
+- **postal-mime** (parsing MIME email di worker email)
+- **Workers KV** (penyimpanan email + alias)
+- **Wrangler** (CLI deploy & manajemen secret)
+- **Cloudflare Email Routing** (MX + catch-all → worker)
+
+## Struktur folder
+
+```
+workers/
+  email-inbox/            Worker penangkap email (email handler)
+    wrangler.toml         name=sxmail-email-inbox, binding KV "INBOX"
+    src/index.ts          parse email → simpan ke KV (key email:<to>:<ts>:<id>)
+  web/                    Worker web app (Hono)
+    wrangler.toml         name=sxmail-web, binding KV "INBOX"
+    src/index.ts          routes UI + API (login, domains, aliases, inbox)
+    src/ui.ts             HTML+CSS+JS inline (login page + app page)
+package.json              scripts deploy/dev/typecheck
+tsconfig.json             TS config (workers/**/*.ts)
+.agent/                   Agent Harness (aturan, konteks, skill)
+.env                      rahasia (TIDAK di-commit): CF_API_TOKEN, APP_PASSWORD
+.env.example              katalog kredensial (di-commit)
+```
+
+## Titik masuk
+
+- **Worker email**: `workers/email-inbox/src/index.ts` — `export default { email(message, env) }`
+- **Worker web**: `workers/web/src/index.ts` — `export default app` (Hono)
+- URL publik web: `https://sxmail.dalban.my.id` (custom domain, bypass blokir
+  ISP terhadap `*.workers.dev`)
+
+## Alur utama
+
+1. Email masuk ke `*@<domain>` → MX Cloudflare → Email Routing catch-all →
+   action `worker` = `sxmail-email-inbox`.
+2. Worker email mem-parse (from/to/subject/date/text) → simpan KV dengan key
+   `email:<to>:<ts>:<uuid>`.
+3. Web app: login (password = secret `APP_PASSWORD`) → pilih domain → buat
+   alias (key `alias:<domain>:<user>`) → buka inbox (`KV.list` prefix
+   `email:<to>:`) → baca detail email.
+
+## Model data (KV)
+
+- `alias:<domain>:<user>` → `{ user, domain, address, created_at }`
+- `email:<to>:<ts>:<uuid>` → `{ id, from, to, subject, date, text, message_id, received_at }`
+
+## Perintah
+
+```bash
+npm install
+npm run typecheck
+npm run deploy:email   # deploy worker email
+npm run deploy:web     # deploy worker web
+npm run dev:web        # dev lokal web worker
+```
+
+## Domain & status Cloudflare (live)
+
+| Domain | Email Routing | Catch-all → worker |
+|---|---|---|
+| dalban.my.id | aktif | ya |
+| hobihub.my.id | aktif | ya |
+| kokojohn.web.id | aktif | ya |
+| sansekerta.biz.id | aktif | ya |
+| 0byte.cloud | **belum** (ada MX eksternal liqu.id) | belum |
+
+KV namespace: `INBOX` = `3d1fbfe605b34cad9c7f213c5fd78233`.
+Account ID: `b763bc6f189e7bec8f4e470d8dc1c44d`.
+
+## Aturan tak tertulis
+
+- `workers.dev` diblokir ISP (XL Axiata) — selalu akses lewat custom domain
+  `sxmail.dalban.my.id`, bukan `*.workers.dev`.
+- Secret Workers di-set via `wrangler secret bulk` (format objek JSON
+  `{"NAMA": "nilai"}`). Jangan pipe string via PowerShell `|` — bisa menambah
+  newline; pakai `[System.IO.File]::WriteAllText` + `wrangler secret bulk`.
+- Variabel PowerShell `$pwd` adalah otomatis (current dir) — jangan pakai
+  sebagai nama variabel skrip.
+
+## Area rawan
+
+- **Login secret**: kalau `APP_PASSWORD` salah-set (newline), login gagal dengan
+  "Password salah" padahal kode benar.
+- **0byte.cloud**: punya MX ke pihak ketiga; menyalakan Email Routing akan
+  menimpa MX-nya (butuh konfirmasi pemilik).
+- **Email handler**: parsing `postal-mime` bisa gagal pada email non-standar;
+  sudah di-fallback ke metadata saja.
